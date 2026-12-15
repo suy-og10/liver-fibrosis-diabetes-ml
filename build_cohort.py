@@ -10,7 +10,7 @@ import pandas as pd
 DATA_URL = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles"
 COMPONENTS = {
     "P_DEMO": ["RIDAGEYR", "RIAGENDR", "WTMECPRP", "SDMVSTRA", "SDMVPSU"],
-    "P_LUX": ["LUAXSTAT", "LBXLSM"],
+    "P_LUX": ["LUAXSTAT", "LUXSMED"],
     "P_DIQ": ["DIQ010"],
     "P_GHB": ["LBXGH"],
     "P_BMX": ["BMXBMI", "BMXWAIST"],
@@ -33,7 +33,12 @@ def load_component(directory, component, columns, download):
     if not path.exists():
         raise FileNotFoundError(f"{path} is missing. Supply the CDC file or use --download.")
 
-    frame = pd.read_sas(path, format="xport")[["SEQN", *columns]]
+    frame = pd.read_sas(path, format="xport", encoding=None)
+    required = ["SEQN", *columns]
+    missing = [column for column in required if column not in frame.columns]
+    if missing:
+        raise ValueError(f"{path.name} is missing expected columns: {', '.join(missing)}.")
+    frame = frame[required]
     if frame["SEQN"].isna().any() or frame["SEQN"].duplicated().any():
         raise ValueError(f"{component} must have one row per participant with a valid SEQN.")
     return frame
@@ -48,12 +53,12 @@ def build_cohort(directory, download=False):
     eligible = (
         cohort["RIDAGEYR"].ge(20)
         & cohort["LUAXSTAT"].eq(1)
-        & cohort["LBXLSM"].notna()
+        & cohort["LUXSMED"].notna()
         & cohort["DIQ010"].isin([1, 2])
     )
     cohort = cohort.loc[eligible].copy()
     cohort["diagnosed_diabetes"] = cohort["DIQ010"].eq(1).astype("int8")
-    cohort["elevated_stiffness"] = cohort["LBXLSM"].ge(8.0).astype("int8")
+    cohort["elevated_stiffness"] = cohort["LUXSMED"].ge(8.0).astype("int8")
     return cohort
 
 
