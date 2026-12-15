@@ -20,3 +20,14 @@ Join P_DEMO, P_LUX, P_DIQ, P_GHB, P_BMX, P_BIOPRO, and P_CBC by SEQN. Select adu
 Python, pandas, PyArrow, scikit-learn, Streamlit, and R survey.
 
 Dataset preparation, model training, and the dashboard are pending.
+
+## Build the cohort
+
+From the project root, run:
+
+```powershell
+python -m pip install -r requirements.txt
+python build_cohort.py --download
+```
+
+If you already have the seven CDC transport files, place them in data/raw and run python build_cohort.py. The script saves data/processed/cohort.parquet and prints unweighted counts by diagnosed diabetes and elevated stiffness. In both dimensions, 0 means no and 1 means yes.
